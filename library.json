@@ -1,0 +1,12 @@
+{
+  "name": "SHN_WebPanel",
+  "version": "0.1.0",
+  "description": "Modular web configuration panel for ESP32.",
+  "keywords": "esp32, web panel, configuration, https",
+  "repository": { "type": "git", "url": "https://github.com/Nourbakhsh-Rad/SHN_WebPanel.git" },
+  "authors": [{ "name": "Sh. Nourbakhsh Rad", "email": "Sh.nourbakhsh@gmail.com", "maintainer": true }],
+  "license": "MIT",
+  "frameworks": "arduino",
+  "platforms": "espressif32",
+  "dependencies": { "bblanchon/ArduinoJson": "^7.0.0" }
+}

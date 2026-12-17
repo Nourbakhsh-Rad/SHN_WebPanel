@@ -1,0 +1,16 @@
+SHNWebPanel	KEYWORD1
+PanelInfo	KEYWORD1
+addDefaults	KEYWORD2
+addSecret	KEYWORD2
+requireReboot	KEYWORD2
+onValidate	KEYWORD2
+onApply	KEYWORD2
+onStatus	KEYWORD2
+onAction	KEYWORD2
+onBeforeRestart	KEYWORD2
+onFactoryReset	KEYWORD2
+begin	KEYWORD2
+startServer	KEYWORD2
+loop	KEYWORD2
+getConfig	KEYWORD2
+factoryReset	KEYWORD2

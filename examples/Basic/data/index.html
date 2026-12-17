@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Configuration Console</title>
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="stylesheet" href="style.css">
+<script>
+  /* Apply the saved theme before first paint (no light/dark flash). */
+  (function () {
+    var t = localStorage.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    document.documentElement.dataset.theme = t;
+  })();
+</script>
+</head>
+<body>
+
+<!-- Shown until GET /api/auth/status answers: neither the sign-in screen nor the
+     app is visible before that, so a device with password protection off never
+     flashes the login form. -->
+<div id="boot"><img src="icon.png" alt="Loading..."></div>
+
+<!-- Sign-in screen. Product name is filled from the public GET /api/device. -->
+<div id="login-screen" class="hidden">
+  <div class="loginCard">
+    <div class="loginTop">
+      <a data-site target="_blank"><img class="logoImg" src="logo.png" data-logo alt=""></a>
+      <div class="prod"><b data-dev="nameUpper">—</b><small data-dev="desc"></small></div>
+    </div>
+    <div class="loginBody">
+      <h3>Sign in</h3>
+      <div class="field"><label for="login-user">Username</label><div class="ctl"><input id="login-user" type="text" autocomplete="username"></div></div>
+      <div class="field"><label for="login-pass">Password</label><div class="ctl"><input id="login-pass" type="password" autocomplete="current-password"></div></div>
+      <div class="fieldError" id="login-err" role="alert"></div>
+      <div class="buttons"><button class="btn primary" id="login-btn" style="width:100%">Sign in</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="app hidden" id="appRoot">
+
+  <header class="header">
+    <button id="menu" class="icon mobile" aria-label="Open navigation menu">☰</button>
+    <div class="brand">
+      <div class="markBadge"><a data-site target="_blank"><img src="icon.png" alt=""></a></div>
+      <div><b data-dev="nameUpper">—</b><small data-dev="desc"></small></div>
+    </div>
+    <div class="headRight">
+      <span class="status" id="statusPill" role="status">● <span id="statusText">Connecting</span></span>
+      <button id="theme" class="icon" aria-label="Toggle light/dark theme">☾</button>
+    </div>
+  </header>
+
+  <div class="work">
+    <aside id="side">
+      <div id="nav"></div>
+      <hr>
+      <small>SYSTEM ACTIONS</small>
+      <button class="nav action" data-action="restart"><span class="nav-ic">↻</span>Reboot</button>
+      <button class="nav danger action" data-action="factory"><span class="nav-ic">⟳</span>Factory Reset</button>
+      <button class="nav action" data-action="logout" id="logoutBtn"><span class="nav-ic">⇥</span>Logout</button>
+      <div class="sideLogo"><a data-site target="_blank"><img src="logo.png" data-logo alt=""></a></div>
+    </aside>
+    <main>
+      <div id="banner" class="banner hidden" role="status"></div>
+      <section id="content"></section>
+    </main>
+  </div>
+
+  <footer>
+    <div class="ticker" id="tickerText">Connecting to device…</div>
+  </footer>
+
+</div>
+<div id="overlay"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="modal"></div>
+<script src="qr.js"></script>
+<script src="panel-core.js"></script>
+<script src="panel-pages.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
