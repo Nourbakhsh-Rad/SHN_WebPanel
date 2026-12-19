@@ -17,7 +17,9 @@ Panel.addPage({ id: 'dashboard', title: 'Dashboard', icon: '▦', group: 'DEVICE
 const ipRule = (opt) => (v) => (opt && !v) ? '' : (isIPv4(v) ? '' : 'Enter a valid IPv4 address.');
 const dhcpSelected = (p) => $('#' + fid(`network.${p}Dhcp`)).value === 'true';
 const addrFields = (p) => {
-  const needStatic = (rule) => (v) => dhcpSelected(p) ? '' : rule(v);
+  // Static values only matter with DHCP off and, for Wi-Fi, a network name.
+  const skip = () => dhcpSelected(p) || (p === 'wifi' && !$('#' + fid('network.wifiSsid')).value.trim());
+  const needStatic = (rule) => (v) => skip() ? '' : rule(v);
   return [
     { path: `network.${p}Dhcp`, label: 'Addressing', type: 'select', bool: true, options: [[true, 'DHCP'], [false, 'Static']] },
     { path: `network.${p}Ip`, label: 'IP address', type: 'text', validate: needStatic(ipRule(false)) },
@@ -29,7 +31,7 @@ const addrFields = (p) => {
 // The device never sends the saved Wi-Fi password back, so this field always starts empty and
 // whatever it holds when the tab is saved IS the password: empty means an open network.
 const wifiFields = [
-  { path: 'network.wifiSsid', label: 'Network (SSID)', type: 'text', required: true, maxLen: 32 },
+  { path: 'network.wifiSsid', label: 'Network (SSID)', type: 'text', maxLen: 32 },
   { path: 'network.wifiPass', label: 'Password', type: 'password', maxLen: 64, placeholder: 'Empty = open network',
     hint: 'Leave empty for an open network!' },
 ];
@@ -62,13 +64,14 @@ Panel.addPage({ id: 'network', title: 'Network', icon: '⌁', group: 'CONFIGURAT
     let html = `<div class="form"><div class="formHead"><h3>${p === 'eth' ? 'Ethernet' : 'Wi-Fi'}</h3><span id="netBadge">${badge(linked ? '● linked' : (p === 'eth' ? '● down' : 'not linked'), linked ? 'ok' : 'off')}</span></div><div class="fgrid">`;
     if (p === 'wifi') {
       const ssid = fid('network.wifiSsid');
-      html += `<div class="field"><label for="${ssid}">Network (SSID) *</label>
+      html += `<div class="field"><label for="${ssid}">Network (SSID)</label>
         <div class="ctl"><div class="scanRow"><input id="${ssid}" type="text" maxlength="32" value="${esc(cfg.network.wifiSsid || '')}" autocomplete="off"><button class="btn" id="wifiScan" type="button">Scan</button></div>
         <div class="scanList hidden" id="scanList"></div></div>
         <div class="msg"><div class="fhint" id="scanNote"></div><div class="fieldError" id="${ssid}-err"></div></div></div>`;
       html += fieldsHtml(wifiFields.slice(1), cfg);
     }
     html += fieldsHtml(addrFields(p), cfg) + `</div></div>` + saveBar('netSave', 'netNote', true);
+    if (p === 'wifi' && cfg.network.wifiSsid) html += `<div class="buttons"><button class="btn danger" id="netForget">Remove network</button></div>`;
     b.innerHTML = html;
 
     const dsel = $('#' + fid(`network.${p}Dhcp`));
@@ -78,9 +81,22 @@ Panel.addPage({ id: 'network', title: 'Network', icon: '⌁', group: 'CONFIGURAT
 
     if (p === 'wifi') {
       $('#wifiScan').onclick = scanWifi;
+      note('scanNote', 'Leave empty to use only the access point.');
+      const forget = $('#netForget');
+      if (forget) forget.onclick = () => modal('Remove network', `Forget "${cfg.network.wifiSsid}"? After a restart the device uses only its own access point.`, 'Remove', true, async () => {
+        try {
+          const r = await api.post('/api/config', { network: { wifiSsid: '', wifiPass: '', wifiDhcp: true } });
+          S.cfg.network.wifiSsid = ''; S.cfg.network.wifiDhcp = true;
+          toast(r.rebootRequired ? STR.savedReboot : 'Network removed.');
+          if (r.rebootRequired) showRebootBanner();
+          render();
+        } catch (e) { toast(e.message || 'Failed to save settings.', true); }
+      });
       $('#netSave').onclick = (e) => saveFields(e.target, fields, 'netNote', (payload) => {
         // wifiPass is always sent: empty string = open network (see the comment on wifiFields).
-        if (payload.network.wifiDhcp) payload.network = { wifiSsid: payload.network.wifiSsid, wifiPass: payload.network.wifiPass, wifiDhcp: true };
+        // No network name: forget the network, whatever else is on the form.
+        if (!payload.network.wifiSsid) payload.network = { wifiSsid: '', wifiPass: '', wifiDhcp: true };
+        else if (payload.network.wifiDhcp) payload.network = { wifiSsid: payload.network.wifiSsid, wifiPass: payload.network.wifiPass, wifiDhcp: true };
       }).then(() => { const el = $('#' + fid('network.wifiPass')); if (el) el.value = ''; });
     } else {
       $('#netSave').onclick = (e) => saveFields(e.target, fields, 'netNote', (payload) => {
