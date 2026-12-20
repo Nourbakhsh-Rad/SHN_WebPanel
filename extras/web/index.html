@@ -22,6 +22,24 @@
      flashes the login form. -->
 <div id="boot"><img src="icon.png" alt="Loading..."></div>
 
+<!-- First sign-in with the default password: choose a new one. Shown only when the firmware calls setDefaultPassword(). -->
+<div id="pw-screen" class="hidden">
+  <div class="loginCard">
+    <div class="loginTop">
+      <a data-site target="_blank"><img class="logoImg" src="logo.png" data-logo alt=""></a>
+      <div class="prod"><b data-dev="nameUpper">—</b><small data-dev="desc"></small></div>
+    </div>
+    <div class="loginBody">
+      <h3>Set a new password</h3>
+      <p class="note" style="margin-top:0">This device still uses the default password. Choose a new one to continue.</p>
+      <div class="field"><label for="pw-new">New password</label><div class="ctl pw"><input id="pw-new" type="password" autocomplete="new-password"><button type="button" class="pwBtn" data-for="pw-new" aria-label="Show password">👁</button></div></div>
+      <div class="field"><label for="pw-new2">Repeat password</label><div class="ctl pw"><input id="pw-new2" type="password" autocomplete="new-password"><button type="button" class="pwBtn" data-for="pw-new2" aria-label="Show password">👁</button></div></div>
+      <div class="fieldError" id="pw-err" role="alert"></div>
+      <div class="buttons"><button class="btn primary" id="pw-btn" style="width:100%">Save password</button></div>
+    </div>
+  </div>
+</div>
+
 <!-- Sign-in screen. Product name is filled from the public GET /api/device. -->
 <div id="login-screen" class="hidden">
   <div class="loginCard">
@@ -32,7 +50,7 @@
     <div class="loginBody">
       <h3>Sign in</h3>
       <div class="field"><label for="login-user">Username</label><div class="ctl"><input id="login-user" type="text" autocomplete="username"></div></div>
-      <div class="field"><label for="login-pass">Password</label><div class="ctl"><input id="login-pass" type="password" autocomplete="current-password"></div></div>
+      <div class="field"><label for="login-pass">Password</label><div class="ctl pw"><input id="login-pass" type="password" autocomplete="current-password"><button type="button" class="pwBtn" data-for="login-pass" aria-label="Show password">👁</button></div></div>
       <div class="fieldError" id="login-err" role="alert"></div>
       <div class="buttons"><button class="btn primary" id="login-btn" style="width:100%">Sign in</button></div>
     </div>

@@ -35,7 +35,7 @@ a:hover { text-decoration: underline; }
 #boot img { width: 56px; height: 56px; animation: pulse 1.2s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .35; transform: scale(.94); } }
 
-#login-screen { position: fixed; inset: 0; z-index: 300; display: flex; align-items: center; justify-content: center; padding: 16px;
+#login-screen, #pw-screen { position: fixed; inset: 0; z-index: 300; display: flex; align-items: center; justify-content: center; padding: 16px;
   background: radial-gradient(1200px 500px at 50% -10%, var(--glow), transparent 70%), var(--bg); }
 .loginCard { width: 340px; max-width: 100%; border: 1px solid var(--b); border-radius: 14px; overflow: hidden; background: var(--s); box-shadow: 0 10px 40px #0003; }
 .loginTop { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 24px 20px 20px; background: var(--chrome); border-bottom: 3px solid var(--pb); }

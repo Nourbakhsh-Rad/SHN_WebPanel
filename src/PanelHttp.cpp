@@ -44,7 +44,7 @@ void SHNWebPanel::_otaUpload() {
     JsonDocument cfg; getConfig(cfg);
     // Refused unless a password is set, the session is valid and HTTPS is not active.
     _otaAborted = _httpsUp || !cfg["security"]["webUiPasswordEnabled"].as<bool>() ||
-                  _http.header("X-Panel") != "1" || !_authorized(_http.header("Authorization"));
+                  _http.header("X-Panel") != "1" || _mustChange || !_authorized(_http.header("Authorization"));
     if (!_otaAborted && !Update.begin(UPDATE_SIZE_UNKNOWN)) _otaAborted = true;
   } else if (u.status == UPLOAD_FILE_WRITE) {
     if (!_otaAborted && Update.write(u.buf, u.currentSize) != u.currentSize) _otaAborted = true;

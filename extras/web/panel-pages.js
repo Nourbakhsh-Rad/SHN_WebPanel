@@ -274,7 +274,7 @@ Panel.addPage({ id: 'about', title: 'About', icon: 'ⓘ',
         : '<p class="muted">Address not available.</p>'}</div>
       <div class="form"><h3>Support</h3><p class="txt3">All rights reserved © ${new Date().getFullYear()} ${esc(d.vendor || '')}</p>
       	${d.contact ? `<p><a href="mailto:${esc(d.contact)}?Subject=support%20${encodeURIComponent(d.deviceId || '')}" class="txt3" style="text-decoration:none">${esc(d.contact)}</a></p>` : ''}
-				<a href="mailto:Sh.Nourbakhsh@gmail.com?Subject=SHN%20${encodeURIComponent(d.deviceId || '')}" target="_top" style="text-decoration:none"><p class="txt5"><span>designed by Sh. Nourbakhsh Rad</span></p></a></div>
+				${d.designer ? (d.designerContact ? `<a href="mailto:${esc(d.designerContact)}?Subject=${encodeURIComponent(d.vendor || '')}%20${encodeURIComponent(d.deviceId || '')}" target="_top" style="text-decoration:none"><p class="txt5"><span>designed by ${esc(d.designer)}</span></p></a>` : `<p class="txt5"><span>designed by ${esc(d.designer)}</span></p>`) : ''}</div>
     </div>`;
   },
 });

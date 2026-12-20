@@ -30,7 +30,24 @@ void setup() {
 void loop() { panel.loop(); }
 ```
 
-Call every `add...`, `on...` and `requireReboot` **before** `begin()`. Avoid long `delay()` calls in `loop()`.
+Call every `add...`, `on...` and `requireReboot` **before** `begin()`.
+
+### Device information, links and credits
+
+All texts and links that identify the device come from `PanelInfo` (set before `begin()`). Nothing needs to be edited in the web files.
+
+| Field | Shown in |
+|---|---|
+| `deviceId`, `deviceName`, `deviceDesc` | header, sign-in screen, About, System |
+| `vendor` | About, footer line (`All rights reserved © year vendor`) |
+| `website` | link on every logo and on the About logo (no link if empty) |
+| `contact` | support e-mail on About (hidden if empty) |
+| `about` | description on About |
+| `designer`, `designerContact` | credit line `designed by ...` on About; the name links to the e-mail address if given. Default: Sh. Nourbakhsh Rad; set `designer = ""` to hide the line |
+| `fwVersion`, `hwVersion`, `webVersion`, `devVersion` | About and System |
+| `hasEthernet` | shows the Ethernet settings |
+
+The logos are `data/logo.png`, `data/logo-day.png` (light theme) and `data/icon.png`. Avoid long `delay()` calls in `loop()`.
 
 ## 3. Settings
 
@@ -154,6 +171,7 @@ Set `info.hasEthernet = true`, start Ethernet in your code and fill `ethLinked` 
 ## 9. Security and options
 
 - Set a panel password on the Security page and change any example access point password.
+- Or let the device start protected: call `panel.setDefaultPassword("...")` before `panel.begin()`. A device without a password then starts with sign-in on and that password, and the first sign-in must replace it (every other request gets HTTP 403 until then). Factory reset restores the default. This also applies to a device that is updated from firmware without a password.
 - HTTPS is enabled on the same page and needs a reboot. The certificate is self-signed, so browsers warn.
 - OTA: set `SHN_PANEL_OTA` to 1 in `src/SHNPanelConfig.h`. It requires a panel password and plain HTTP.
 - Limits: 12 actions, 7 extra secrets, 5 extra reboot sections, 4 KB request body.

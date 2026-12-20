@@ -14,6 +14,7 @@
 struct PanelInfo {
   const char *deviceId = "DEV", *deviceName = "My Device", *deviceDesc = "";
   const char *vendor = "", *website = "", *contact = "", *about = "";
+  const char *designer = "Sh. Nourbakhsh Rad", *designerContact = "Sh.Nourbakhsh@gmail.com";   // credit line on the About page; set to "" to hide it
   const char *fwVersion = "1.0.0", *hwVersion = "1.0", *webVersion = "1.0.0", *devVersion = "1.0";
   bool hasEthernet = false;
 };
@@ -36,6 +37,13 @@ public:
   void onAction(const char *name, ActionFn f); // POST /api/action/<name>
   void onBeforeRestart(Hook f)  { _beforeRestart = f; }
   void onFactoryReset(Hook f)   { _factory = f; }
+
+  // Optional first-use password. On a device that has no password yet, sign-in is
+  // switched on with this password and the first sign-in must replace it: until
+  // then every request except the password change is refused (HTTP 403). Call
+  // before begin(). Factory reset brings the default password back.
+  void setDefaultPassword(const char *password) { _defPass = password ? password : ""; }
+  bool passwordChangePending() const { return _mustChange; }
 
   bool begin(const PanelInfo &info);           // loads config; call getConfig() after it
   void startServer(const String &hostname);    // call after the network is up
@@ -60,6 +68,8 @@ private:
   uint32_t _statusMs = 0;
   bool _applyPending = false, _rebootNeeded = false, _reqReboot = false, _reqFactory = false;
   bool _httpsUp = false;
+  String _defPass;
+  bool _mustChange = false;
 
   WebServer _http{80};
   void _startHttp();

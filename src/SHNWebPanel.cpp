@@ -89,6 +89,19 @@ bool SHNWebPanel::begin(const PanelInfo &info) {
     }
     p.end();
   }
+  if (_defPass.length()) {                       // optional first-use password
+    JsonObject sec = _cfg["security"].as<JsonObject>();
+    const bool on = sec["webUiPasswordEnabled"].as<bool>();
+    const String hash = sec["webUiPasswordHash"].as<String>();
+    if (!on && !hash.length()) {
+      sec["webUiPasswordHash"] = PanelAuth::makePasswordHash(_defPass);
+      sec["webUiPasswordEnabled"] = true;
+      _persist(_cfg);
+      _mustChange = true;
+    } else {
+      _mustChange = on && PanelAuth::verifyPassword(hash, _defPass);
+    }
+  }
   g_logLevel = _cfg["system"]["logLevel"] | (int)LOG_INFO;
   setMcuLogLevel(g_logLevel);
   if (!LittleFS.begin(true)) { LogE.println("[panel] LittleFS mount failed"); return false; }
@@ -133,7 +146,7 @@ int SHNWebPanel::_login(const String &body, String &out) {
   bool passOk = PanelAuth::verifyPassword(cfg["security"]["webUiPasswordHash"].as<String>(), in["password"] | "");
   if (userOk && passOk) {
     PanelAuth::noteAuthSuccess();
-    out = ok("{\"token\":\"" + PanelAuth::sessionCreate() + "\",\"authRequired\":true,\"expiresInSec\":" + String(SHN_PANEL_SESSION_MS / 1000UL) + "}");
+    out = ok("{\"token\":\"" + PanelAuth::sessionCreate() + "\",\"authRequired\":true,\"mustChange\":" + String(_mustChange ? "true" : "false") + ",\"expiresInSec\":" + String(SHN_PANEL_SESSION_MS / 1000UL) + "}");
     return 200;
   }
   PanelAuth::noteAuthFailure();
@@ -145,6 +158,8 @@ int SHNWebPanel::_saveConfig(const String &body, String &out) {
   if (deserializeJson(in, body) != DeserializationError::Ok || !in.is<JsonObject>()) return fail(out, 400, "BAD_REQUEST", "Invalid JSON body.");
   String newPass = in["security"]["newPassword"] | "";
   in["security"].as<JsonObject>().remove("webUiPasswordHash"); // never accepted from a client
+  if (_defPass.length() && newPass == _defPass) return fail(out, 400, "INVALID_VALUE", "Choose a password different from the default one.");
+  if (_mustChange && !newPass.length()) return fail(out, 403, "PASSWORD_CHANGE_REQUIRED", "Change the default password first.");
 
   bool reboot = false, relogin = false;
   {
@@ -158,6 +173,7 @@ int SHNWebPanel::_saveConfig(const String &body, String &out) {
     }
     bool on = next["security"]["webUiPasswordEnabled"].as<bool>();
     if (on && !next["security"]["webUiPasswordHash"].as<String>().length()) return fail(out, 400, "INVALID_VALUE", "Set a password first.");
+    if (_mustChange && !on) return fail(out, 403, "PASSWORD_CHANGE_REQUIRED", "Change the default password first.");
     String why;
     if (_validate && !_validate(next, why)) return fail(out, 400, "INVALID_VALUE", why);
     if (!_persist(next)) return fail(out, 500, "STORAGE_ERROR", "Failed to save settings.");
@@ -169,6 +185,7 @@ int SHNWebPanel::_saveConfig(const String &body, String &out) {
     if (next["security"]["webUiTlsEnabled"].as<bool>() != _cfg["security"]["webUiTlsEnabled"].as<bool>()) reboot = true;
 
     _cfg = next;
+    if (newPass.length()) _mustChange = false;
     _applyPending = true;
     _rebootNeeded = _rebootNeeded || reboot;
   }
@@ -197,6 +214,7 @@ int SHNWebPanel::_api(bool post, const String &uri, const String &auth, const St
     d["vendor"] = _info.vendor;         d["website"] = _info.website;       d["contact"] = _info.contact;
     d["about"] = _info.about;           d["fwVersion"] = _info.fwVersion;   d["hwVersion"] = _info.hwVersion;
     d["webVersion"] = _info.webVersion; d["devVersion"] = _info.devVersion;
+    d["designer"] = _info.designer;     d["designerContact"] = _info.designerContact;
     d["hasEthernet"] = _info.hasEthernet;
     d["minPassword"] = SHN_PANEL_MIN_PASSWORD;
     JsonArray s = d["secrets"].to<JsonArray>();
@@ -207,6 +225,8 @@ int SHNWebPanel::_api(bool post, const String &uri, const String &auth, const St
 
   // ---- protected ----
   if (!_authorized(auth)) return fail(out, 401, "UNAUTHENTICATED", "Session expired or invalid.");
+  // Default password still in use: only the password change gets through.
+  if (_mustChange && !(post && uri == "/api/config")) return fail(out, 403, "PASSWORD_CHANGE_REQUIRED", "Change the default password first.");
 
   if (uri == "/api/config") {
     if (post) return _saveConfig(body, out);

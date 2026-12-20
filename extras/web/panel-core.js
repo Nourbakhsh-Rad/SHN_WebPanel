@@ -408,6 +408,8 @@ function hideBoot() { const b = $('#boot'); if (b) b.remove(); }
 function showLogin(msg) {
   stopPolling();
   hideBoot();
+  hidePasswords();
+  $('#pw-screen').classList.add('hidden');
   authToken = null;
   hideBanner();
   $('#appRoot').classList.add('hidden');
@@ -419,6 +421,7 @@ function showLogin(msg) {
 }
 function showApp() {
   hideBoot();
+  $('#pw-screen').classList.add('hidden');
   const net = NAV.find((n) => n.id === 'network');
   if (net && !(S.dev && S.dev.hasEthernet)) { net.tabs = [['wifi', 'Wi-Fi']]; S.tab.network = 'wifi'; }
   $('#login-screen').classList.add('hidden');
@@ -438,8 +441,36 @@ async function doLogin() {
     const d = await api.post('/api/auth/login', { username: user, password: pass }, true);
     authToken = d.token || null; S.sessionSec = d.expiresInSec;
     localStorage.lastUser = user;
-    showApp();
+    if (d.mustChange) showPasswordChange(); else showApp();
   } catch (e) { err.textContent = e.message || 'Login failed.'; $('#login-pass').value = ''; }
+  clearBusy(btn);
+}
+
+// Default password still in use: nothing else works until it is replaced.
+function showPasswordChange() {
+  stopPolling();
+  hideBoot();
+  hidePasswords();
+  hideBanner();
+  $('#appRoot').classList.add('hidden');
+  $('#login-screen').classList.add('hidden');
+  $('#pw-screen').classList.remove('hidden');
+  $('#pw-new').value = '';
+  $('#pw-new2').value = '';
+  $('#pw-err').textContent = '';
+  $('#pw-new').focus();
+}
+async function doPasswordChange() {
+  const a = $('#pw-new').value, b = $('#pw-new2').value, err = $('#pw-err'), btn = $('#pw-btn');
+  const min = (S.dev && S.dev.minPassword) || 6;
+  err.textContent = '';
+  if (a.length < min) { err.textContent = `Use at least ${min} characters.`; return; }
+  if (a !== b) { err.textContent = 'The two passwords do not match.'; return; }
+  setBusy(btn, 'Saving…');
+  try {
+    await api.post('/api/config', { security: { newPassword: a } }, true);
+    showLogin('Password changed. Sign in with the new password.');
+  } catch (e) { err.textContent = e.message || 'Failed to save settings.'; }
   clearBusy(btn);
 }
 async function doLogout() {
@@ -450,6 +481,8 @@ async function doLogout() {
 // ---------- Wiring ----------
 
 $('#login-btn').onclick = doLogin;
+$('#pw-btn').onclick = doPasswordChange;
+$('#pw-new2').addEventListener('keydown', (e) => { if (e.key === 'Enter') doPasswordChange(); });
 $('#login-pass').addEventListener('keydown', (e) => { if (e.key === 'Enter') doLogin(); });
 document.querySelectorAll('.action').forEach((x) => { x.onclick = () => { const a = x.dataset.action; closeMenu(); a === 'logout' ? doLogout() : confirmAction(a); }; });
 $('#theme').onclick = () => { S.theme = S.theme === 'dark' ? 'light' : 'dark'; applyTheme(); };
@@ -467,3 +500,6 @@ document.addEventListener('DOMContentLoaded', async function init() {
     if (!a.authRequired || a.authenticated) showApp(); else showLogin(a.lockoutSec ? `Too many attempts. Try again in ${a.lockoutSec} s.` : '');
   } catch (e) { showLogin(e.message || STR.unreachable); }
 });
+
+// The sign-in screens are outside the field renderer, so they reset the reveal state here.
+function hidePasswords() { ['login-pass', 'pw-new', 'pw-new2'].forEach((id) => { $('#' + id).type = 'password'; }); }

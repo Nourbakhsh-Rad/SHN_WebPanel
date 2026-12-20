@@ -1,7 +1,7 @@
 /* Sample data for the Advanced example. addDefaults() -> config, onStatus() -> status. */
 window.MOCK = {
   auth: false,
-  device: { deviceId: 'ADV', deviceName: 'Climate Controller', deviceDesc: 'Offline preview', about: 'Offline preview.', fwVersion: '1.0.0', hwVersion: '1.0',
+  device: { deviceId: 'ADV', deviceName: 'Climate Controller', deviceDesc: 'Offline preview', about: 'Offline preview.', vendor: 'Vendor', designer: 'Your Name', designerContact: 'you@example.com', fwVersion: '1.0.0', hwVersion: '1.0',
     webVersion: '1.0.0', devVersion: '1.0', hasEthernet: false, minPassword: 6, secrets: ['network.wifiPass', 'device.apPassword'] },
   config: {
     network: { ethDhcp: true, wifiSsid: 'Office-WiFi', wifiDhcp: true },
